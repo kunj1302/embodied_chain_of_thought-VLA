@@ -17,6 +17,11 @@ choosing a robot action, enabling better performance, interpretability, and gene
 Our codebase is built on top of [OpenVLA](https://github.com/openvla/openvla). We refer to it for the detailed
 documentation of the code and dependencies.
 
+**Important**: Before running any commands, make sure to activate the conda environment:
+```bash
+conda activate ecot
+```
+
 ![](media/ecot_teaser.jpg)
 
 ## Quickstart
@@ -91,7 +96,117 @@ above models are derived from Llama-2, and as such are subject to the
 
 ## Installation
 
-See the original [OpenVLA](https://github.com/openvla/openvla) repository for detailed installation instructions.
+Set up the environment and dependencies:
+
+```bash
+# Create and activate conda environment
+conda create -n ecot python=3.10 -y
+conda activate ecot
+
+# Install PyTorch with specific versions (adjust CUDA version for your system)
+# Visit https://pytorch.org/get-started/previous-versions/ for PyTorch 2.2.0 with your CUDA version
+# For CUDA 11.8:
+pip install torch==2.2.0 torchvision==0.17.0 torchaudio==2.2.0 --index-url https://download.pytorch.org/whl/cu118
+
+# Clone and install this repository
+git clone https://github.com/MichalZawalski/embodied-CoT.git
+cd embodied-CoT
+pip install -e .
+
+# Install stable versions of dependencies
+pip install transformers==4.40.1 tokenizers==0.19.1 timm==0.9.10
+
+# Install Flash Attention 2 for training
+pip install packaging ninja
+pip install "flash-attn==2.5.5" --no-build-isolation
+```
+
+**Note**: If you encounter any version conflicts, the `pyproject.toml` file already specifies these stable versions as dependencies. The installation order above ensures proper compatibility.
+
+For more details on dependencies and setup, see the original [OpenVLA](https://github.com/openvla/openvla) repository.
+
+## Downloading Assets
+
+After installation, you'll need to download the pretrained models and datasets. You have two options for downloading:
+
+### Option 1: Automatic Download (Recommended for inference)
+
+Models and datasets will be downloaded automatically when you use them in your code. For example, when you run the Quickstart code above, the model will be downloaded to your HuggingFace cache on first use.
+
+### Option 2: Manual Download
+
+If you want to download the assets manually before using them:
+
+**Download pretrained models:**
+
+```bash
+# Download the main model
+hf download Embodied-CoT/ecot-openvla-7b-bridge --local-dir ~/.cache/huggingface/hub/Embodied-CoT__ecot-openvla-7b-bridge
+
+# Or download the OXE model
+hf download Embodied-CoT/ecot-openvla-7b-oxe --local-dir ~/.cache/huggingface/hub/Embodied-CoT__ecot-openvla-7b-oxe
+```
+
+**Download the dataset of embodied features:**
+
+First, authenticate with HuggingFace:
+```bash
+huggingface-cli login
+# Or use: hf login
+```
+
+Then download the dataset (note: `--repo-type dataset` for datasets):
+```bash
+# Download the dataset to the default location
+hf download Embodied-CoT/embodied_features_bridge --repo-type dataset --local-dir ~/.cache/datasets/Embodied-CoT__embodied_features_bridge
+mv ~/.cache/datasets/Embodied-CoT__embodied_features_bridge/*.json ~/.cache/reasonings_dataset.json
+```
+
+Alternatively, you can download using Python:
+
+First authenticate (if not already done):
+```bash
+huggingface-cli login
+```
+
+Then download:
+```python
+from huggingface_hub import hf_hub_download
+
+# Download the dataset
+hf_hub_download(
+    repo_id="Embodied-CoT/embodied_features_bridge",
+    repo_type="dataset",
+    filename="reasonings_dataset.json",
+    local_dir_use_symlinks=False,
+    cache_dir="~/.cache/"
+)
+```
+
+**Note**: If you downloaded the dataset to a different location, update the path in `prismatic/vla/datasets/rlds/dataset.py` at line 60.
+
+## Hardware Capacity Testing
+
+**Important**: The ECoT model requires ~14-16GB of GPU memory when loaded in full precision (bfloat16). 
+
+If you have **< 14GB GPU**, the model won't fit in memory. Instead, use:
+- **[Colab Notebook](https://colab.research.google.com/drive/1CzRKin3T9dl-4HYBVtuULrIskpVNHoAH?usp=sharing)** with 4-bit quantization (~5-7GB VRAM)
+
+If you have **≥ 14GB GPU**, you can test locally:
+
+```bash
+# Make sure to activate the conda environment first
+conda activate ecot
+
+# Run the test
+python test_hardware_capacity.py
+```
+
+This script will:
+- Load the ECoT model in standard bfloat16 (~14-16GB memory)  
+- Test a forward pass
+- Report memory usage
+- Confirm if your GPU can handle the model
 
 ## Repository Structure
 
