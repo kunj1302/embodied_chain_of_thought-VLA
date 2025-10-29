@@ -25,7 +25,7 @@ output_file = "inference_results.jsonl"
 print("Loading processor...")
 processor = AutoProcessor.from_pretrained(model_path, trust_remote_code=True)
 
-# Load model with 4-bit quantization
+# Load model with 4-bit quantization (required for ~8GB GPUs)
 print("Loading model with 4-bit quantization...")
 quantization_config = BitsAndBytesConfig(
     load_in_4bit=True,
@@ -40,7 +40,7 @@ vla = AutoModelForVision2Seq.from_pretrained(
     quantization_config=quantization_config,
     device_map={"": 0},
 )
-print("✓ Model loaded!")
+print("✓ Model loaded with 4-bit quantization!")
 
 # Prompt builder
 SYSTEM_PROMPT = (
@@ -144,29 +144,30 @@ test_examples = [
         "instruction": "place the watermelon on the towel",
         "image": "https://raw.githubusercontent.com/MichalZawalski/embodied-CoT/main/test_obs.png"
     },
+    {
+        "instruction": "drop the watermelon on right of the towel",
+        "image": "https://raw.githubusercontent.com/MichalZawalski/embodied-CoT/main/test_obs.png"
+    },
 ]
 
-# Load extracted examples if they exist
-extracted_file = Path("inference_examples_from_dataset.json")
-if extracted_file.exists():
-    print(f"\n📁 Loading extracted examples from {extracted_file}")
-    extracted_examples = load_examples_from_file(extracted_file)
-    
-    # Filter out examples with just "test_obs.png" (no real images extracted)
-    real_examples = [ex for ex in extracted_examples if ex["image"] != "test_obs.png"]
-    
-    if real_examples:
-        print(f"✓ Found {len(real_examples)} real extracted examples")
-        test_examples.extend(real_examples)
-    else:
-        print("⚠️  All extracted examples fell back to test_obs.png (numpy files not found locally)")
-        print("   Using original test examples only")
-    
-    # Also add examples that use test_obs.png if you want
-    test_obs_examples = [ex for ex in extracted_examples if ex["image"] == "test_obs.png" and ex["instruction"] != ""][:3]
-    for ex in test_obs_examples:
-        ex["image"] = "test_obs.png"  # Use local test image
-    test_examples.extend(test_obs_examples)
+# Skip loading from JSON files - using only hardcoded test examples above
+# Load Bridge examples (preferred - contains real Bridge dataset instructions)
+# bridge_file = Path("bridge_examples.json")
+# if bridge_file.exists():
+#     print(f"\n📁 Loading Bridge dataset examples from {bridge_file}")
+#     bridge_examples = load_examples_from_file(bridge_file)
+#     test_examples.extend(bridge_examples)
+#     print(f"✓ Loaded {len(bridge_examples)} Bridge task instructions")
+# else:
+#     # Fallback to extracted examples
+#     extracted_file = Path("inference_examples_from_dataset.json")
+#     if extracted_file.exists():
+#         print(f"\n📁 Loading extracted examples from {extracted_file}")
+#         extracted_examples = load_examples_from_file(extracted_file)
+#         
+#         # Add examples that use test_obs.png
+#         test_obs_examples = [ex for ex in extracted_examples if ex["image"] == "test_obs.png" and ex["instruction"] != ""][:5]
+#         test_examples.extend(test_obs_examples)
 
 def run_inference(instruction, image_path_or_url, output_dir="inference_outputs"):
     """Run inference on a single example and return results"""

@@ -1,0 +1,52 @@
+name: ecot
+channels:
+  - defaults
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pip
+  - pip:
+    # PyTorch with CUDA 12.1
+    - torch==2.2.0
+    - torchvision==0.17.0
+    - torchaudio==2.2.0
+    
+    # Core ECoT dependencies
+    - transformers==4.36.2
+    - tokenizers==0.15.2
+    
+    # Quantization support (CRITICAL VERSIONS)
+    - bitsandbytes==0.45.0
+    - accelerate==0.30.0
+    
+    # Additional dependencies
+    - timm==0.9.10
+    - opencv-python
+    - imageio
+    - requests
+    - pillow
+    - numpy
+    
+    # ECoT specific
+    - sentencepiece==0.1.99
+    - rich
+    - wandb
+    - jsonlines
+    - json-numpy
+    - huggingface_hub
+    - peft==0.11.1
+    - einops
+    - protobuf
+    - draccus==0.8.0
+
+variables:
+  ENVIRONMENT_NOTES: |
+    This environment includes specific versions of transformers, bitsandbytes,
+    and accelerate that are compatible for 4-bit quantization on PyTorch 2.2.0.
+    
+    Key points:
+    - transformers 4.36.2 (not 4.40.1) for bitsandbytes compatibility
+    - bitsandbytes 0.45.0 (not 0.48+) to avoid torch.compiler errors
+    - accelerate 0.30.0 (not 1.x) to avoid .to() errors with quantized models
+    - tokenizers 0.15.2 to match transformers 4.36.2 requirements
+
